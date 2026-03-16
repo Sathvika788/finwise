@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinWise — AI Personal Finance Advisor</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ── TOP NAV ─────────────────────────────────────────────────────── -->
+  <nav class="topnav">
+    <div class="logo">
+      <div class="logo-icon">💰</div>
+      <div>
+        <div class="logo-text">FinWise</div>
+        <div class="logo-tagline">AI Finance Advisor</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <!-- API key input (only needed if server has no key configured) -->
+      <div class="api-key-wrap" id="apiKeyWrap">
+        <input type="password" id="apiKeyInput" placeholder="Gemini API key (optional if server configured)" autocomplete="off" />
+        <span class="key-icon">🔑</span>
+      </div>
+      <button class="btn-icon" id="darkToggle" title="Toggle dark mode">🌙</button>
+    </div>
+  </nav>
+
+  <!-- No key banner -->
+  <div id="noKeyBanner" style="display:none">
+    ⚠️ No API key found on the server. Please paste your Gemini API key above, or set <code>GOOGLE_AI_API_KEY</code> in your <code>.env</code> file.
+  </div>
+
+  <!-- ── ONBOARDING ────────────────────────────────────────────────────── -->
+  <section id="onboarding">
+    <div class="onboard-card">
+      <div class="onboard-header">
+        <h1>Let's set up<br><em>your financial profile</em></h1>
+        <p>Tell me about your finances and I'll give you personalised, intelligent advice powered by Gemini AI.</p>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="f-income">Monthly Income</label>
+          <div class="currency-input">
+            <span>₹</span>
+            <input type="number" id="f-income" placeholder="50000" min="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="f-expenses">Monthly Expenses</label>
+          <div class="currency-input">
+            <span>₹</span>
+            <input type="number" id="f-expenses" placeholder="35000" min="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="f-goal-amount">Savings Goal Amount</label>
+          <div class="currency-input">
+            <span>₹</span>
+            <input type="number" id="f-goal-amount" placeholder="200000" min="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="f-goal-months">Goal Timeline (months)</label>
+          <input type="number" id="f-goal-months" placeholder="12" min="1" />
+        </div>
+
+        <div class="form-group">
+          <label for="f-risk">Risk Tolerance</label>
+          <select id="f-risk">
+            <option value="Low">Low — I prefer safety</option>
+            <option value="Medium" selected>Medium — Balanced approach</option>
+            <option value="High">High — I can handle volatility</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="f-goal-type">Primary Financial Goal</label>
+          <select id="f-goal-type">
+            <option value="Save Money">Save Money</option>
+            <option value="Pay Off Debt">Pay Off Debt</option>
+            <option value="Invest">Invest &amp; Grow</option>
+            <option value="Build Emergency Fund">Build Emergency Fund</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="startBtn">Start Advising Me →</button>
+    </div>
+  </section>
+
+  <!-- ── MAIN APP ───────────────────────────────────────────────────────── -->
+  <div id="main">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <p class="sidebar-section-title">Financial Summary</p>
+
+      <div class="summary-card">
+        <h3>Your Profile</h3>
+        <div class="summary-row">
+          <span class="summary-label">Monthly Income</span>
+          <span class="summary-val" id="s-income">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Monthly Expenses</span>
+          <span class="summary-val" id="s-expenses">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Monthly Savings</span>
+          <span class="summary-val positive" id="s-savings">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Savings Rate</span>
+          <span class="summary-val positive" id="s-rate">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Months to Goal</span>
+          <span class="summary-val" id="s-months">—</span>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <h4>📊 Income vs Expenses</h4>
+        <svg id="finChart" viewBox="0 0 260 110" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <p class="sidebar-section-title">Key Metrics</p>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon">🎯</div>
+          <div class="metric-val" id="m-goal">—</div>
+          <div class="metric-label">Goal Amount</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">📅</div>
+          <div class="metric-val" id="m-months">—</div>
+          <div class="metric-label">Months to Go</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">⚖️</div>
+          <div class="metric-val" id="m-risk">—</div>
+          <div class="metric-label">Risk Level</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon">📌</div>
+          <div class="metric-val" id="m-goal-type" style="font-size:11px">—</div>
+          <div class="metric-label">Primary Goal</div>
+        </div>
+      </div>
+
+      <button class="edit-profile-btn" id="editProfileBtn">✏️ Edit Profile</button>
+    </aside>
+
+    <!-- CHAT AREA -->
+    <div class="chat-area">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <h2><span class="status-dot"></span>FinWise AI Advisor</h2>
+          <p>Personalised advice based on your financial profile</p>
+        </div>
+        <button class="btn-new-session" id="newSessionBtn">↺ New Session</button>
+      </div>
+
+      <div id="messages">
+        <div class="welcome-msg" id="welcomeMsg">
+          <div class="welcome-icon">🤖</div>
+          <h3>Ready to advise you!</h3>
+          <p>Ask me anything about budgeting, savings, investments, or use the quick actions below to get started.</p>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <div class="quick-actions-label">Quick Actions</div>
+        <button class="qa-btn" data-msg="Make me a detailed budget plan based on my income and expenses">📋 Budget Plan</button>
+        <button class="qa-btn" data-msg="How fast can I realistically reach my savings goal? Show me the calculation.">⏱ Reach My Goal</button>
+        <button class="qa-btn" data-msg="What's the best debt payoff strategy for my situation?">💳 Debt Strategy</button>
+        <button class="qa-btn" data-msg="Where should I invest my savings given my risk tolerance and goals?">📈 Where to Invest</button>
+        <button class="qa-btn" data-msg="How can I cut my expenses and save more money each month?">✂️ Cut Expenses</button>
+        <button class="qa-btn" data-msg="Should I build an emergency fund first? How much do I need?">🛡️ Emergency Fund</button>
+      </div>
+
+      <div class="chat-input-area">
+        <textarea id="chatInput" placeholder="Ask anything about your finances…" rows="1"></textarea>
+        <button class="send-btn" id="sendBtn" title="Send message">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /#main -->
+</div><!-- /#app -->
+
+<div id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
